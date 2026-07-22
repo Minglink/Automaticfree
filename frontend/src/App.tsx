@@ -24,6 +24,10 @@ import {
   Users,
   PanelLeftClose,
   PanelLeft,
+  MessageCircle,
+  Copy,
+  Check,
+  Terminal,
 } from "lucide-react";
 
 /* ------------------------------------------------------------------ */
@@ -62,8 +66,19 @@ function Sidebar({
 }) {
   const { t, toggleLanguage } = useI18n();
   const location = useLocation();
+  const [copied, setCopied] = useState(false);
   const isSettings = location.pathname === "/settings";
   const currentTab = new URLSearchParams(location.search).get("tab") || "general";
+
+  const copyGroupNumber = async () => {
+    try {
+      await navigator.clipboard.writeText("704403450");
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard access can be unavailable in an embedded preview.
+    }
+  };
 
   const navLinkClass = (active: boolean) =>
     cn(
@@ -85,7 +100,7 @@ function Sidebar({
   return (
     <aside
       className={cn(
-        "flex h-screen flex-col border-r border-[var(--border)] bg-[var(--bg-surface)] transition-[width] duration-200",
+        "app-sidebar flex h-screen flex-col border-r border-[var(--border)] bg-[var(--bg-surface)] transition-[width] duration-200",
         collapsed ? "w-16" : "w-[220px]",
       )}
     >
@@ -98,17 +113,17 @@ function Sidebar({
       >
         {!collapsed && (
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-[11px] font-bold text-white">
-              A
+            <div className="brand-mark flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] text-[11px] font-bold text-white">
+              <Terminal className="h-4 w-4" />
             </div>
-            <span className="truncate text-sm font-semibold text-[var(--text-primary)]">
+            <span className="sidebar-label truncate text-sm font-semibold text-[var(--text-primary)]">
               Automaticfree
             </span>
           </div>
         )}
         {collapsed && (
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--accent)] text-[11px] font-bold text-white">
-            A
+          <div className="brand-mark flex h-8 w-8 items-center justify-center rounded-[9px] text-[11px] font-bold text-white">
+            <Terminal className="h-4 w-4" />
           </div>
         )}
       </div>
@@ -129,12 +144,12 @@ function Sidebar({
               title={collapsed ? label : undefined}
             >
               <Icon className={iconClass(active)} />
-              {!collapsed && <span>{label}</span>}
+              {!collapsed && <span className="sidebar-label">{label}</span>}
             </NavLink>
           );
         })}
         {!collapsed && isSettings && (
-          <div className="ml-[21px] mt-0.5 space-y-px border-l border-[var(--border)] pl-3">
+          <div className="sidebar-subnav ml-[21px] mt-0.5 space-y-px border-l border-[var(--border)] pl-3">
             {SETTINGS_NAV_ITEMS.map((item) => {
               const active = currentTab === item.hash;
               return (
@@ -158,6 +173,29 @@ function Sidebar({
           </div>
         )}
       </nav>
+
+      {!collapsed && (
+        <div className="sidebar-promo mx-2.5 mb-2.5 rounded-[10px] border border-[var(--promo-border)] bg-[var(--promo-bg)] p-3">
+          <div className="flex items-start gap-2.5">
+            <div className="promo-icon flex h-7 w-7 shrink-0 items-center justify-center rounded-md">
+              <MessageCircle className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[var(--text-primary)]">GPT资源群</p>
+              <p className="mt-0.5 text-[11px] leading-4 text-[var(--text-muted)]">交流资源与使用技巧</p>
+            </div>
+          </div>
+          <button
+            onClick={copyGroupNumber}
+            className="mt-2.5 flex w-full items-center justify-between gap-2 rounded-md border border-[var(--promo-border)] bg-[var(--promo-button-bg)] px-2.5 py-1.5 text-left text-xs transition-colors hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+            title={copied ? "QQ群号已复制" : "复制QQ群号"}
+            aria-label={copied ? "QQ群号已复制" : "复制QQ群号"}
+          >
+            <span className="font-mono font-semibold tracking-[0.08em] text-[var(--accent)]">704403450</span>
+            {copied ? <Check className="h-3.5 w-3.5 text-[var(--success)]" /> : <Copy className="h-3.5 w-3.5 text-[var(--text-muted)]" />}
+          </button>
+        </div>
+      )}
 
       {/* Footer */}
       <div className="shrink-0 border-t border-[var(--border)] px-2 py-1.5 flex items-center gap-1">
@@ -183,7 +221,7 @@ function Sidebar({
           )}
         </button>
         {!collapsed && (
-          <span className="flex-1 text-[12px] text-[var(--text-muted)]">
+          <span className="sidebar-theme-label flex-1 text-[12px] text-[var(--text-muted)]">
             {theme === "light"
               ? t("sidebar.theme.light")
               : theme === "dark"
@@ -244,8 +282,8 @@ function Shell({
         collapsed={collapsed}
         setCollapsed={setCollapsed}
       />
-      <main className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-6xl px-6 py-6 lg:px-8">
+      <main className="app-main flex-1 overflow-y-auto">
+        <div className="app-content mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
           <UpdateBanner />
           <Routes>
             <Route path="/" element={<Dashboard />} />
@@ -296,14 +334,14 @@ function LoginScreen({ onLogin }: { onLogin: (token: string) => void }) {
   };
 
   return (
-    <div className="flex h-screen items-center justify-center bg-[var(--bg-base)]">
+    <div className="login-shell flex h-screen items-center justify-center bg-[var(--bg-base)] px-4">
       <form
         onSubmit={submit}
-        className="w-80 space-y-4 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] p-6"
+        className="login-panel w-full max-w-sm space-y-4 rounded-[14px] border border-[var(--border)] bg-[var(--bg-card)] p-6"
       >
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] text-sm font-bold text-white">
-            A
+          <div className="brand-mark flex h-8 w-8 items-center justify-center rounded-[9px] text-sm font-bold text-white">
+            <Terminal className="h-4 w-4" />
           </div>
           <h1 className="text-base font-semibold text-[var(--text-primary)]">
             Automaticfree

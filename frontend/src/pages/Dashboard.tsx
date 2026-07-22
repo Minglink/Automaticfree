@@ -5,7 +5,7 @@ import { translateAccountStatus } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n-context'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Users, CheckCircle, Clock, XCircle, RefreshCw } from 'lucide-react'
+import { Users, CheckCircle, Clock, XCircle, RefreshCw, Terminal, Activity } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 const PLATFORM_COLORS: Record<string, string> = {
@@ -81,17 +81,34 @@ export default function Dashboard() {
   )
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="dashboard-page space-y-5">
+      <header className="dashboard-header flex flex-col gap-4 border-b border-[var(--border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex items-start gap-3">
+          <div className="dashboard-header-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px]">
+            <Terminal className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="section-kicker">AUTOMATICFREE / CONTROL CENTER</p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-[-0.03em] text-[var(--text-primary)] sm:text-[28px]">自动化控制台</h1>
+            <p className="mt-1 text-sm text-[var(--text-muted)]">集中查看账号、平台连接和本地桌面状态。</p>
+          </div>
+        </div>
+        <div className="dashboard-status flex items-center gap-2 self-start rounded-full border border-[var(--success-border)] bg-[var(--success-soft)] px-3 py-1.5 text-xs sm:self-auto">
+          <Activity className="h-3.5 w-3.5 text-[var(--success)]" />
+          <span className="font-medium text-[var(--success)]">本地服务在线</span>
+        </div>
+      </header>
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {statCards.map(({ label, value, icon: Icon, color }) => (
-          <div key={label} className="rounded-lg border border-[var(--border-soft)] bg-[var(--bg-pane)]/45 px-3 py-3">
+          <div key={label} className="stat-card rounded-[10px] border border-[var(--border)] bg-[var(--bg-card)] px-4 py-3.5">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-[11px] tracking-[0.16em] text-[var(--text-muted)]">{label}</p>
-                <p className="mt-1 text-xl font-semibold tracking-[-0.03em] text-[var(--text-primary)]">{value}</p>
+                <p className="text-[11px] font-medium tracking-[0.14em] text-[var(--text-muted)]">{label}</p>
+                <p className="mt-1.5 text-2xl font-semibold tracking-[-0.04em] text-[var(--text-primary)]">{value}</p>
               </div>
-              <div className="flex h-9 w-9 items-center justify-center rounded-md border border-[var(--border-soft)] bg-[var(--chip-bg)]">
-                <Icon className={`h-4.5 w-4.5 ${color} opacity-90`} />
+              <div className="stat-icon flex h-9 w-9 items-center justify-center rounded-[9px] border border-[var(--border-soft)] bg-[var(--chip-bg)]">
+                <Icon className={`h-[18px] w-[18px] ${color} opacity-90`} />
               </div>
             </div>
           </div>
@@ -99,7 +116,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(300px,0.55fr)]">
-        <Card>
+        <Card className="section-card">
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle>{t('dashboard.platformDistribution')}</CardTitle>
             <Button variant="outline" size="sm" onClick={load} disabled={loading}>
@@ -130,7 +147,7 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="section-card">
           <CardHeader><CardTitle>{t('dashboard.desktopStatus')}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             {desktopPlatforms.map((platform) => {
@@ -173,7 +190,7 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      <Card>
+      <Card className="section-card">
         <CardHeader><CardTitle>{t('dashboard.statusDistribution')}</CardTitle></CardHeader>
         <CardContent className="grid gap-4 xl:grid-cols-3">
           {renderStatusGroup(t('dashboard.plan'), stats?.by_plan_state, t('dashboard.noPlanData'))}

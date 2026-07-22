@@ -204,7 +204,12 @@ function RegisterModal({
   const [dynamicProxy, setDynamicProxy] = useState('')
   const [outlookPoolText, setOutlookPoolText] = useState('')
   const [autoDownloadAgentIdentity, setAutoDownloadAgentIdentity] = useState(false)
+  const [autoDownloadCodexAuth, setAutoDownloadCodexAuth] = useState(false)
   const [agentIdentityDownload, setAgentIdentityDownload] = useState<{
+    state: 'idle' | 'exporting' | 'success' | 'error'
+    message: string
+  }>({ state: 'idle', message: '' })
+  const [codexAuthDownload, setCodexAuthDownload] = useState<{
     state: 'idle' | 'exporting' | 'success' | 'error'
     message: string
   }>({ state: 'idle', message: '' })
@@ -217,6 +222,7 @@ function RegisterModal({
   const [done, setDone] = useState(false)
   const [starting, setStarting] = useState(false)
   const autoDownloadStartedRef = useRef(false)
+  const codexAuthDownloadStartedRef = useRef(false)
 
   const supportedExecutors: string[] = platformMeta?.supported_executors || []
   const registrationOptions = buildRegistrationOptions(platformMeta, language)
@@ -315,7 +321,9 @@ function RegisterModal({
     setStarting(true)
     setStartError('')
     autoDownloadStartedRef.current = false
+    codexAuthDownloadStartedRef.current = false
     setAgentIdentityDownload({ state: 'idle', message: '' })
+    setCodexAuthDownload({ state: 'idle', message: '' })
     try {
       const extra: Record<string, any> = {
         identity_provider: selection.identityProvider,
@@ -354,6 +362,49 @@ function RegisterModal({
   const handleDone = async (status: string) => {
     setDone(true)
     onDone()
+
+    if (
+      autoDownloadCodexAuth &&
+      status === 'succeeded' &&
+      taskId &&
+      !codexAuthDownloadStartedRef.current
+    ) {
+      codexAuthDownloadStartedRef.current = true
+      setCodexAuthDownload({
+        state: 'exporting',
+        message: t('accounts.codexAuthExporting'),
+      })
+      try {
+        const task = await apiFetch(`/tasks/${taskId}`)
+        const accountIds = task?.data?.account_ids || task?.result?.data?.account_ids || []
+        if (!Array.isArray(accountIds) || accountIds.length === 0) {
+          throw new Error(t('accounts.agentIdentityNoSuccessfulAccounts'))
+        }
+
+        const { blob, filename } = await apiDownload(
+          '/accounts/export/codex-auth',
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              platform: 'chatgpt',
+              ids: accountIds,
+              select_all: false,
+            }),
+          },
+        )
+        triggerBrowserDownload(blob, filename)
+        setCodexAuthDownload({
+          state: 'success',
+          message: t('accounts.codexAuthExported'),
+        })
+      } catch (error: any) {
+        const detail = error?.message || String(error)
+        setCodexAuthDownload({
+          state: 'error',
+          message: `${t('accounts.codexAuthExportFailed')}: ${detail}`,
+        })
+      }
+    }
 
     if (
       !autoDownloadAgentIdentity ||
@@ -515,6 +566,23 @@ function RegisterModal({
                   </span>
                 </label>
 
+                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg-pane)]/45 px-4 py-3">
+                  <input
+                    type="checkbox"
+                    checked={autoDownloadCodexAuth}
+                    onChange={(event) => setAutoDownloadCodexAuth(event.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
+                  />
+                  <span>
+                    <span className="block text-sm font-medium text-[var(--text-primary)]">
+                      {t('accounts.autoDownloadCodexAuth')}
+                    </span>
+                    <span className="mt-1 block text-xs text-[var(--text-muted)]">
+                      {t('accounts.autoDownloadCodexAuthHint')}
+                    </span>
+                  </span>
+                </label>
+
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs text-[var(--text-muted)] block mb-1">{t('accounts.registrationCount')}</label>
@@ -585,6 +653,17 @@ function RegisterModal({
                       : 'border-sky-500/30 bg-sky-500/10 text-sky-300'
                 }`}>
                   {agentIdentityDownload.message}
+                </div>
+              ) : null}
+              {codexAuthDownload.state !== 'idle' ? (
+                <div className={`rounded-lg border px-3 py-2 text-xs ${
+                  codexAuthDownload.state === 'success'
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                    : codexAuthDownload.state === 'error'
+                      ? 'border-red-500/30 bg-red-500/10 text-red-300'
+                      : 'border-sky-500/30 bg-sky-500/10 text-sky-300'
+                }`}>
+                  {codexAuthDownload.message}
                 </div>
               ) : null}
             </div>
@@ -1446,6 +1525,8 @@ function ExportMenu({
   const options = [
     { key: 'json', label: '导出 JSON' },
     { key: 'csv', label: '导出 CSV' },
+    { key: 'codex-auth', label: '导出 Codex OAuth auth.json' },
+    { key: 'codex-at', label: '导出 Codex AT' },
     { key: 'any2api', label: '导出 Any2Api' },
     { key: 'sub2api', label: '导出 Sub2Api' },
     { key: 'sub2api-agent-identity', label: '导出 Agent Identity (Sub2Api)' },

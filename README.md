@@ -23,6 +23,7 @@ Automaticfree 是一个以 ChatGPT free 账号注册、管理和本地配置为�
 - 查看 ChatGPT 账号列表、状态、邮箱和账号详情
 - 自动注册账号，支持配置注册数量、并发、注册身份和执行方式
 - 批量选择、导出和复制账号信息
+- 支持导出 Codex OAuth `auth.json` 或纯 `access_token`（AT）
 - 注册完成后可按页面配置处理工作区加入和本地结果导出
 - 查看任务日志和账号动作执行结果
 
@@ -92,6 +93,32 @@ npm run dev
 ```
 
 前端开发服务默认运行在 `http://localhost:5173`，后端仍需单独启动。
+
+### Codex OAuth 导出
+
+自动注册成功后，打开 `chatgpt free` 账号页：
+
+1. 选择一个或多个 ChatGPT 账号。
+2. 点击右上角 `导出`。
+3. 选择 `导出 Codex OAuth auth.json`，下载的单账号文件可直接导入 Codex OAuth。
+4. 如果目标页面只接受 AT，选择 `导出 Codex AT`，粘贴下载的 `.txt` 文件中的完整 token。
+
+也可以在自动注册窗口勾选 `注册成功后直接下载 Codex OAuth auth.json`。单个账号会下载 JSON，多账号会下载 ZIP。
+
+生成的 `auth.json` 结构如下，敏感字段只在本地导出时写入：
+
+```json
+{
+  "OPENAI_API_KEY": null,
+  "tokens": {
+    "id_token": "<id_token>",
+    "access_token": "<access_token>",
+    "refresh_token": "<refresh_token>",
+    "account_id": "<account_id>"
+  },
+  "last_refresh": "<ISO-8601 timestamp>"
+}
+```
 
 ### Docker
 

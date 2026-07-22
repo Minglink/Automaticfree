@@ -209,6 +209,63 @@ def test_export_cpa_falls_back_to_stored_user_id_for_account_id():
     assert payload["refresh_token"] == "rt_fallback"
 
 
+def test_export_codex_oauth_auth_json_uses_codex_schema():
+    access_token = _make_jwt({"exp": 1777166030})
+    id_token = _make_jwt({
+        "https://api.openai.com/auth": {
+            "chatgpt_account_id": "acct-codex",
+        },
+    })
+    save_account(
+        Account(
+            platform="chatgpt",
+            email="codex@test.com",
+            password="TestPass123!",
+            user_id="acct-codex",
+            extra={
+                "access_token": access_token,
+                "id_token": id_token,
+                "refresh_token": "rt-codex",
+            },
+        )
+    )
+
+    artifact = AccountExportsService(AccountsRepository()).export_chatgpt_codex_auth(
+        AccountExportSelection(platform="chatgpt", select_all=True)
+    )
+    payload = json.loads(artifact.content)
+
+    assert artifact.filename == "codex@test.com_codex_auth.json"
+    assert payload["OPENAI_API_KEY"] is None
+    assert payload["tokens"] == {
+        "id_token": id_token,
+        "access_token": access_token,
+        "refresh_token": "rt-codex",
+        "account_id": "acct-codex",
+    }
+    assert payload["last_refresh"]
+
+
+def test_export_codex_access_token_returns_plain_token():
+    access_token = _make_jwt({"exp": 1777166030})
+    save_account(
+        Account(
+            platform="chatgpt",
+            email="codex-at@test.com",
+            password="TestPass123!",
+            user_id="acct-codex-at",
+            extra={"access_token": access_token},
+        )
+    )
+
+    artifact = AccountExportsService(AccountsRepository()).export_chatgpt_codex_access_token(
+        AccountExportSelection(platform="chatgpt", select_all=True)
+    )
+
+    assert artifact.filename == "codex-at@test.com_access_token.txt"
+    assert artifact.content == f"{access_token}\n"
+
+
 def test_export_agent_identity_sub2api_registers_from_stored_tokens(monkeypatch):
     id_token = _make_jwt({
         "email": "identity@test.com",

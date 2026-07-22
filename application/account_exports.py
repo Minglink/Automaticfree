@@ -261,6 +261,43 @@ def _make_cockpit_token(item: AccountRecord) -> dict:
     }
 
 
+def _make_codex_oauth_auth_json(item: AccountRecord) -> dict:
+    """Build the auth.json schema accepted by Codex OAuth importers."""
+    payload = _chatgpt_export_payload(item)
+    access_token = str(payload.get("access_token") or "").strip()
+    if not access_token:
+        raise ValueError(f"账号 {item.email} 缺少 access_token，无法导出 Codex auth.json")
+
+    id_token = str(payload.get("id_token") or "").strip() or access_token
+    account_id = str(payload.get("account_id") or "").strip()
+    if not account_id:
+        auth_info = _chatgpt_auth_info(access_token, id_token)
+        account_id = str(
+            auth_info.get("chatgpt_account_id") or auth_info.get("account_id") or ""
+        ).strip()
+    if not account_id:
+        raise ValueError(f"账号 {item.email} 缺少 account_id，无法导出 Codex auth.json")
+
+    return {
+        "OPENAI_API_KEY": None,
+        "tokens": {
+            "id_token": id_token,
+            "access_token": access_token,
+            "refresh_token": str(payload.get("refresh_token") or "").strip(),
+            "account_id": account_id,
+        },
+        "last_refresh": payload.get("last_refresh") or _isoformat(datetime.now(timezone.utc)) or "",
+    }
+
+
+def _make_codex_access_token(item: AccountRecord) -> str:
+    payload = _chatgpt_export_payload(item)
+    access_token = str(payload.get("access_token") or "").strip()
+    if not access_token:
+        raise ValueError(f"账号 {item.email} 缺少 access_token，无法导出 Codex AT")
+    return access_token
+
+
 def _make_kiro_go_account(item: AccountRecord) -> dict:
     """Convert a Kiro AccountRecord to Kiro-Go Account JSON format."""
     import uuid
@@ -556,6 +593,65 @@ class AccountExportsService:
         buffer.seek(0)
         return ExportArtifact(
             filename=_timestamp_name("cpa_tokens", "zip"),
+            media_type="application/zip",
+            content=buffer,
+        )
+
+    def export_chatgpt_codex_auth(self, selection: AccountExportSelection) -> ExportArtifact:
+        items = self._load_chatgpt_items(selection)
+        if len(items) == 1:
+            item = items[0]
+            content = json.dumps(
+                _make_codex_oauth_auth_json(item),
+                ensure_ascii=False,
+                indent=2,
+            )
+            return ExportArtifact(
+                filename=f"{item.email}_codex_auth.json",
+                media_type="application/json",
+                content=content,
+            )
+
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            for item in items:
+                archive.writestr(
+                    f"{item.email}_codex_auth.json",
+                    json.dumps(
+                        _make_codex_oauth_auth_json(item),
+                        ensure_ascii=False,
+                        indent=2,
+                    ),
+                )
+        buffer.seek(0)
+        return ExportArtifact(
+            filename=_timestamp_name("codex_auth", "zip"),
+            media_type="application/zip",
+            content=buffer,
+        )
+
+    def export_chatgpt_codex_access_token(
+        self, selection: AccountExportSelection
+    ) -> ExportArtifact:
+        items = self._load_chatgpt_items(selection)
+        if len(items) == 1:
+            item = items[0]
+            return ExportArtifact(
+                filename=f"{item.email}_access_token.txt",
+                media_type="text/plain; charset=utf-8",
+                content=_make_codex_access_token(item) + "\n",
+            )
+
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            for item in items:
+                archive.writestr(
+                    f"{item.email}_access_token.txt",
+                    _make_codex_access_token(item) + "\n",
+                )
+        buffer.seek(0)
+        return ExportArtifact(
+            filename=_timestamp_name("codex_access_tokens", "zip"),
             media_type="application/zip",
             content=buffer,
         )

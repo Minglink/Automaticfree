@@ -287,6 +287,12 @@ const ZH_MESSAGES = {
   "accounts.autoDownloadAgentIdentity": "注册成功后直接下载 Agent Identity",
   "accounts.autoDownloadAgentIdentityHint":
     "仅导出本次成功账号；单个账号下载 JSON，多个账号下载 ZIP，可导入 Sub2API。",
+  "accounts.autoDownloadCodexAuth": "注册成功后直接下载 Codex OAuth auth.json",
+  "accounts.autoDownloadCodexAuthHint":
+    "单个账号下载 auth.json，多个账号下载 ZIP，可导入 Codex OAuth auth.json / AT。",
+  "accounts.codexAuthExporting": "正在生成 Codex OAuth auth.json…",
+  "accounts.codexAuthExported": "Codex OAuth auth.json 已下载到默认下载文件夹",
+  "accounts.codexAuthExportFailed": "Codex OAuth auth.json 导出失败",
   "accounts.agentIdentityExporting": "正在生成 Agent Identity 文件…",
   "accounts.agentIdentityExported": "Agent Identity 已下载到默认下载文件夹",
   "accounts.agentIdentityExportFailed": "Agent Identity 导出失败",
@@ -680,6 +686,12 @@ const EN_MESSAGES: Record<TranslationKey, string> = {
   "accounts.autoDownloadAgentIdentity": "Download Agent Identity after registration",
   "accounts.autoDownloadAgentIdentityHint":
     "Exports only accounts created successfully by this task: JSON for one account or ZIP for multiple accounts, ready for Sub2API.",
+  "accounts.autoDownloadCodexAuth": "Download Codex OAuth auth.json after registration",
+  "accounts.autoDownloadCodexAuthHint":
+    "One account downloads auth.json; multiple accounts download a ZIP for Codex OAuth auth.json / AT import.",
+  "accounts.codexAuthExporting": "Generating Codex OAuth auth.json…",
+  "accounts.codexAuthExported": "Codex OAuth auth.json was downloaded to the default downloads folder",
+  "accounts.codexAuthExportFailed": "Codex OAuth auth.json export failed",
   "accounts.agentIdentityExporting": "Generating the Agent Identity file…",
   "accounts.agentIdentityExported": "Agent Identity was downloaded to the default downloads folder",
   "accounts.agentIdentityExportFailed": "Agent Identity export failed",

@@ -1526,6 +1526,7 @@ function ExportMenu({
     { key: 'json', label: '导出 JSON' },
     { key: 'csv', label: '导出 CSV' },
     { key: 'codex-auth', label: '导出 Codex OAuth auth.json' },
+    { key: 'agent-identity-auth', label: '导出 Agent Identity auth.json' },
     { key: 'codex-at', label: '导出 Codex AT' },
     { key: 'any2api', label: '导出 Any2Api' },
     { key: 'sub2api', label: '导出 Sub2Api' },

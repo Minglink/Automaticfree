@@ -198,7 +198,7 @@ def _make_sub2api_json(item: AccountRecord) -> dict:
     }
 
 
-def _make_agent_identity_sub2api_json(item: AccountRecord) -> dict:
+def _register_agent_identity(item: AccountRecord) -> dict:
     payload = _chatgpt_export_payload(item)
     access_token = str(payload.get("access_token") or "").strip()
     id_token = str(payload.get("id_token") or "").strip()
@@ -227,7 +227,6 @@ def _make_agent_identity_sub2api_json(item: AccountRecord) -> dict:
             DEFAULT_AUTH_API_BASE_URL,
             DEFAULT_CODEX_BASE_URL,
             Error as AgentIdentityError,
-            certificate_to_sub2api_export,
             register_identity,
         )
     except ImportError as exc:
@@ -241,9 +240,21 @@ def _make_agent_identity_sub2api_json(item: AccountRecord) -> dict:
             auth_api_base_url=DEFAULT_AUTH_API_BASE_URL,
             codex_base_url=DEFAULT_CODEX_BASE_URL,
         )
-        return certificate_to_sub2api_export(certificate)
+        return certificate
     except AgentIdentityError as exc:
         raise ValueError(f"账号 {item.email} 注册 Agent Identity 失败：{exc}") from exc
+
+
+def _make_agent_identity_sub2api_json(item: AccountRecord) -> dict:
+    from platforms.chatgpt.from_credentials import certificate_to_sub2api_export
+
+    return certificate_to_sub2api_export(_register_agent_identity(item))
+
+
+def _make_agent_identity_auth_json(item: AccountRecord) -> dict:
+    from platforms.chatgpt.from_credentials import certificate_to_codex_auth_json
+
+    return certificate_to_codex_auth_json(_register_agent_identity(item))
 
 
 def _make_cockpit_token(item: AccountRecord) -> dict:
@@ -568,6 +579,41 @@ class AccountExportsService:
         buffer.seek(0)
         return ExportArtifact(
             filename=_timestamp_name("agent_identity_sub2api", "zip"),
+            media_type="application/zip",
+            content=buffer,
+        )
+
+    def export_chatgpt_agent_identity_auth(
+        self, selection: AccountExportSelection
+    ) -> ExportArtifact:
+        items = self._load_chatgpt_items(selection)
+        if len(items) == 1:
+            item = items[0]
+            content = json.dumps(
+                _make_agent_identity_auth_json(item),
+                ensure_ascii=False,
+                indent=2,
+            )
+            return ExportArtifact(
+                filename=f"{item.email}_agent_identity_auth.json",
+                media_type="application/json",
+                content=content,
+            )
+
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            for item in items:
+                archive.writestr(
+                    f"{item.email}_agent_identity_auth.json",
+                    json.dumps(
+                        _make_agent_identity_auth_json(item),
+                        ensure_ascii=False,
+                        indent=2,
+                    ),
+                )
+        buffer.seek(0)
+        return ExportArtifact(
+            filename=_timestamp_name("agent_identity_auth", "zip"),
             media_type="application/zip",
             content=buffer,
         )

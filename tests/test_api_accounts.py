@@ -384,6 +384,55 @@ def test_export_agent_identity_sub2api_falls_back_to_access_token_claims(monkeyp
     assert payload["accounts"][0]["credentials"]["auth_mode"] == "agentIdentity"
 
 
+def test_export_agent_identity_auth_json_uses_agent_identity_schema(monkeypatch):
+    id_token = _make_jwt({
+        "email": "identity-auth@test.com",
+        "https://api.openai.com/auth": {
+            "chatgpt_account_id": "acct-identity-auth",
+            "chatgpt_user_id": "user-identity-auth",
+            "chatgpt_plan_type": "free",
+        },
+    })
+    access_token = _make_jwt({"exp": 1777166030})
+    save_account(
+        Account(
+            platform="chatgpt",
+            email="identity-auth@test.com",
+            password="TestPass123!",
+            user_id="acct-identity-auth",
+            extra={"access_token": access_token, "id_token": id_token},
+        )
+    )
+
+    monkeypatch.setattr(
+        "platforms.chatgpt.from_credentials.register_identity",
+        lambda tokens, *, auth_api_base_url, codex_base_url: {
+            "private_key_seed": base64.b64encode(b"a" * 32).decode("ascii"),
+            "agent_runtime_id": "runtime-identity-auth",
+            "task_id": "task-identity-auth",
+            "account_id": "acct-identity-auth",
+            "chatgpt_user_id": "user-identity-auth",
+            "email": "identity-auth@test.com",
+            "plan_type": "free",
+            "chatgpt_account_is_fedramp": False,
+        },
+    )
+
+    artifact = AccountExportsService(AccountsRepository()).export_chatgpt_agent_identity_auth(
+        AccountExportSelection(platform="chatgpt", select_all=True)
+    )
+    payload = json.loads(artifact.content)
+
+    assert artifact.filename == "identity-auth@test.com_agent_identity_auth.json"
+    assert payload["auth_mode"] == "agentIdentity"
+    assert payload["OPENAI_API_KEY"] is None
+    assert "tokens" not in payload
+    assert payload["agent_identity"]["agent_runtime_id"] == "runtime-identity-auth"
+    assert payload["agent_identity"]["task_id"] == "task-identity-auth"
+    assert payload["agent_identity"]["account_id"] == "acct-identity-auth"
+    assert payload["agent_identity"]["agent_private_key"]
+
+
 def test_export_agent_identity_sub2api_requires_identity_claims():
     save_account(
         Account(

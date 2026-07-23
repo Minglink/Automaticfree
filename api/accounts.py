@@ -144,6 +144,23 @@ def export_accounts_sub2api_agent_identity(body: BatchExportRequest):
     return _stream_artifact(artifact)
 
 
+@router.post("/export/agent-identity-auth")
+def export_accounts_agent_identity_auth(body: BatchExportRequest):
+    try:
+        artifact = exports_service.export_chatgpt_agent_identity_auth(
+            AccountExportSelection(
+                platform=body.platform,
+                ids=body.ids,
+                select_all=body.select_all,
+                status_filter=body.status_filter or "",
+                search_filter=body.search_filter or "",
+            )
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return _stream_artifact(artifact)
+
+
 @router.post("/export/cpa")
 def export_accounts_cpa(body: BatchExportRequest):
     try:

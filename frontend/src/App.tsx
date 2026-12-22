@@ -72,7 +72,7 @@ function Sidebar({
 
   const copyGroupNumber = async () => {
     try {
-      await navigator.clipboard.writeText("1139440802");
+      await navigator.clipboard.writeText("1138591034");
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -191,7 +191,7 @@ function Sidebar({
             title={copied ? "QQ群号已复制" : "复制QQ群号"}
             aria-label={copied ? "QQ群号已复制" : "复制QQ群号"}
           >
-            <span className="font-mono font-semibold tracking-[0.08em] text-[var(--accent)]">1139440802</span>
+            <span className="font-mono font-semibold tracking-[0.08em] text-[var(--accent)]">1138591034</span>
             {copied ? <Check className="h-3.5 w-3.5 text-[var(--success)]" /> : <Copy className="h-3.5 w-3.5 text-[var(--text-muted)]" />}
           </button>
         </div>
